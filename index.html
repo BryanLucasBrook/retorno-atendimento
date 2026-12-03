@@ -65,6 +65,27 @@ input:focus,textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px colo
 .letras button{padding:10px 0; font-weight:600}
 .letras button[aria-pressed="true"]{border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,var(--surface)); color:var(--accent)}
 textarea.sap{min-height:440px}
+textarea.sap[readonly]{color:var(--muted); background:var(--surface); border-style:dashed}
+textarea.sap[readonly]:focus{border-color:var(--line); box-shadow:none}
+.sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 12px}
+.sec-head h2{margin:0; white-space:nowrap}
+.head-btns{display:flex; gap:6px; flex:none}
+.head-btns button{padding:7px 10px; font-size:.84rem; white-space:nowrap}
+button.primary{background:var(--accent); color:#fff; border-color:transparent}
+button.danger{color:var(--danger); border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+button.danger.confirm{background:var(--danger); color:#fff; border-color:transparent}
+button:disabled{opacity:.45; cursor:default}
+.switch{gap:10px; padding:6px 8px 6px 12px; font-size:.88rem}
+.switch .track{width:38px; height:22px; border-radius:11px; background:var(--line); position:relative; transition:background .15s; flex:none}
+.switch .knob{position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .15s}
+.switch[aria-checked="true"] .track{background:var(--send)}
+.switch[aria-checked="true"] .knob{left:19px}
+@media (prefers-reduced-motion: reduce){.switch .track,.switch .knob{transition:none}}
+.sel-bar{display:flex; gap:8px; justify-content:space-between; padding:8px 10px; margin:0 0 6px; background:var(--field); border-radius:10px}
+.sel-bar[hidden]{display:none}
+.hist-item.sel-mode{cursor:pointer; justify-content:flex-start}
+.hist-item input[type=checkbox]{width:20px; height:20px; flex:none; accent-color:var(--accent); margin:0}
+.hist-item.sel-mode.marcado{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .tools{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
 button,.btn{
   font:inherit; font-size:.92rem; font-weight:500; border-radius:10px; cursor:pointer;
@@ -128,11 +149,16 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   <p class="sub">Preencha, confira a prévia e envie no grupo.</p>
 
   <section aria-labelledby="h-sap">
-    <h2 id="h-sap">Modelo para o SAP</h2>
-    <textarea id="sap" class="sap" spellcheck="false" aria-labelledby="h-sap"></textarea>
+    <div class="sec-head">
+      <h2 id="h-sap">Modelo para o SAP</h2>
+      <button type="button" class="switch" id="btn-editar-sap" role="switch" aria-checked="false">
+        <span>Habilitar edição</span><span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+    <textarea id="sap" class="sap" spellcheck="false" aria-labelledby="h-sap" readonly></textarea>
     <div class="tools">
       <button type="button" id="btn-copiar-sap">Copiar modelo</button>
-      <button type="button" id="btn-restaurar-sap">Restaurar modelo</button>
+      <button type="button" id="btn-restaurar-sap" disabled>Restaurar modelo</button>
     </div>
   </section>
 
@@ -151,8 +177,11 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     </div>
     <dl class="fixos">
       <dt>Equipe</dt><dd id="fx-equipe"></dd>
-      <dt>Executante</dt><dd id="fx-executante"></dd>
     </dl>
+    <div class="field">
+      <label for="executante">Executante</label>
+      <input id="executante" autocomplete="name" placeholder="Seu nome">
+    </div>
     <div class="field">
       <label for="maquina">Máquina/Área</label>
       <input id="maquina" list="lista-maquina" placeholder="EVAP 1">
@@ -195,9 +224,18 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   </section>
 
   <section aria-labelledby="h-hist">
-    <h2 id="h-hist">Últimos envios</h2>
+    <div class="sec-head">
+      <h2 id="h-hist">Últimos envios</h2>
+      <div class="head-btns">
+        <button type="button" id="btn-selecionar">Selecionar</button>
+        <button type="button" id="btn-novo" class="primary">Novo retorno</button>
+      </div>
+    </div>
+    <div class="sel-bar" id="sel-bar" hidden>
+      <button type="button" id="btn-sel-todos">Selecionar todos</button>
+      <button type="button" id="btn-excluir" class="danger" disabled>Excluir</button>
+    </div>
     <div id="hist"></div>
-    <div class="tools"><button type="button" id="btn-novo">Novo retorno</button></div>
   </section>
 </main>
 
@@ -223,9 +261,9 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   var INTERV_BASE = "Atendimento emergencial turno letra ";
   var letra = "E";
   var FIXO = {
-    equipe: "Automação turno",
-    executante: "Bryan"
+    equipe: "Automação turno"
   };
+  var EXECUTANTE_PADRAO = "Bryan";
   var STATUS = {
     concluido:{em:"🟩", txt:"Concluído"},
     execucao:{em:"🟨", txt:"Em execução"},
@@ -250,6 +288,9 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   store.historico = store.historico || [];
   store.fixos = store.fixos || {};
   if (/^[A-E]$/.test(store.fixos.letra)) letra = store.fixos.letra;
+  var exec = document.getElementById("executante");
+  exec.value = (typeof store.fixos.executante === "string") ? store.fixos.executante : EXECUTANTE_PADRAO;
+  exec.addEventListener("input", function(){ store.fixos.executante = exec.value; atualizar(); });
 
   if (store.rascunho){
     ids.forEach(function(i){ if (store.rascunho[i] != null) el[i].value = store.rascunho[i]; });
@@ -267,7 +308,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
       "Intervenção: " + INTERV_BASE + letra,
       "Máquina/Área: " + v("maquina"),
       "Equipe: " + FIXO.equipe,
-      "Executante: " + FIXO.executante,
+      "Executante: " + exec.value.trim(),
       "Número da nota: " + v("nota"),
       "",
       "🟩 Ocorrência: " + v("ocorrencia"),
@@ -287,6 +328,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     document.getElementById("preview").textContent = msg;
     var nomes = {maquina:"Máquina/Área", nota:"Número da nota", ocorrencia:"Ocorrência", acoes:"Ações"};
     faltando = Object.keys(nomes).filter(function(i){ return !v(i); }).map(function(i){ return nomes[i]; });
+    if (!exec.value.trim()) faltando.unshift("Executante");
     document.getElementById("warn").textContent = faltando.length ? "Falta preencher: " + faltando.join(", ") + "." : "";
     var a = document.getElementById("btn-enviar");
     a.href = "https://wa.me/?text=" + encodeURIComponent(msg);
@@ -385,6 +427,57 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   }
   document.getElementById("btn-novo").addEventListener("click", novo);
 
+  // Modo de seleção e exclusão
+  var selecionando = false;
+  var marcados = {};
+  var confirmT = null;
+  var btnSel = document.getElementById("btn-selecionar");
+  var btnExcluir = document.getElementById("btn-excluir");
+  var btnTodos = document.getElementById("btn-sel-todos");
+
+  function qtdMarcados(){ return Object.keys(marcados).length; }
+  function desarmarExclusao(){
+    clearTimeout(confirmT); confirmT = null;
+    btnExcluir.classList.remove("confirm");
+  }
+  function atualizarBarraSel(){
+    var n = qtdMarcados();
+    desarmarExclusao();
+    btnExcluir.disabled = n === 0;
+    btnExcluir.textContent = n ? "Excluir (" + n + ")" : "Excluir";
+    btnTodos.textContent = (n && n === store.historico.length) ? "Desmarcar todos" : "Selecionar todos";
+  }
+  function setSelecao(on){
+    selecionando = on; marcados = {};
+    btnSel.textContent = on ? "Cancelar" : "Selecionar";
+    btnSel.setAttribute("aria-pressed", on ? "true" : "false");
+    document.getElementById("sel-bar").hidden = !on;
+    atualizarBarraSel(); renderHist();
+  }
+  btnSel.addEventListener("click", function(){
+    if (!selecionando && !store.historico.length){ toast("Nenhum retorno para selecionar"); return; }
+    setSelecao(!selecionando);
+  });
+  btnTodos.addEventListener("click", function(){
+    var todos = qtdMarcados() === store.historico.length;
+    marcados = {};
+    if (!todos) store.historico.forEach(function(h){ marcados[h.quando] = true; });
+    atualizarBarraSel(); renderHist();
+  });
+  btnExcluir.addEventListener("click", function(){
+    var n = qtdMarcados(); if (!n) return;
+    if (!btnExcluir.classList.contains("confirm")){
+      btnExcluir.classList.add("confirm");
+      btnExcluir.textContent = "Confirmar exclusão (" + n + ")";
+      confirmT = setTimeout(atualizarBarraSel, 4000);
+      return;
+    }
+    store.historico = store.historico.filter(function(h){ return !marcados[h.quando]; });
+    save(store);
+    toast(n === 1 ? "1 retorno excluído" : n + " retornos excluídos");
+    setSelecao(false);
+  });
+
   function renderHist(){
     var box = document.getElementById("hist"); box.innerHTML = "";
     if (!store.historico.length){
@@ -394,6 +487,19 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     }
     store.historico.forEach(function(h){
       var d = document.createElement("div"); d.className = "hist-item";
+      if (selecionando){
+        var marcado = !!marcados[h.quando];
+        d.className += " sel-mode" + (marcado ? " marcado" : "");
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = marcado;
+        cb.setAttribute("aria-label", "Selecionar retorno da nota " + (h.nota || "sem número"));
+        var alternar = function(){
+          if (marcados[h.quando]) delete marcados[h.quando]; else marcados[h.quando] = true;
+          atualizarBarraSel(); renderHist();
+        };
+        cb.addEventListener("click", function(e){ e.stopPropagation(); alternar(); });
+        d.addEventListener("click", alternar);
+        d.appendChild(cb);
+      }
       var info = document.createElement("div");
       var t = document.createElement("div"); t.className = "t";
       var ems = (h.apoio ? APOIO.em : "") + (STATUS[h.status] ? STATUS[h.status].em : "");
@@ -408,7 +514,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
         status = STATUS[h.status] ? h.status : "concluido"; apoio = !!h.apoio; marcarStatus(); atualizar();
         window.scrollTo({top:0, behavior:"smooth"}); toast("Retorno carregado");
       });
-      d.appendChild(info); d.appendChild(b); box.appendChild(d);
+      d.appendChild(info); if (!selecionando) d.appendChild(b); box.appendChild(d);
     });
   }
 
@@ -444,6 +550,14 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   var sap = document.getElementById("sap");
   sap.value = (typeof store.sap === "string" && store.sap) ? store.sap : MODELO_SAP;
   sap.addEventListener("input", function(){ store.sap = sap.value; save(store); });
+  var btnEditarSap = document.getElementById("btn-editar-sap");
+  var btnRestaurarSap = document.getElementById("btn-restaurar-sap");
+  btnEditarSap.addEventListener("click", function(){
+    var on = btnEditarSap.getAttribute("aria-checked") !== "true";
+    btnEditarSap.setAttribute("aria-checked", on ? "true" : "false");
+    sap.readOnly = !on; btnRestaurarSap.disabled = !on;
+    if (on) sap.focus();
+  });
   document.getElementById("btn-copiar-sap").addEventListener("click", function(){
     copiar(sap.value).then(function(){ toast("Modelo copiado"); }).catch(function(){ toast("Não foi possível copiar"); });
   });

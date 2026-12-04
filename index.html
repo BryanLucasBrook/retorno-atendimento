@@ -15,7 +15,7 @@
 <style>
 :root{
   --bg:#E9EDF0; --surface:#FFFFFF; --ink:#18232D; --muted:#5A6874; --line:#C9D1D8;
-  --field:#F5F7F8; --accent:#1F6FB2; --send:#1E9E57; --send-ink:#FFFFFF;
+  --field:#F5F7F8; --accent:#1F6FB2; --accent-ink:#FFFFFF; --send:#1E9E57; --send-ink:#FFFFFF;
   --bubble:#DCF8C6; --bubble-ink:#111B21; --chat:#E5DDD5; --danger:#B3261E;
   color-scheme: light;
   box-sizing:border-box;
@@ -25,14 +25,14 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0F161C; --surface:#18222B; --ink:#E6ECF0; --muted:#97A5B1; --line:#2C3A45;
-    --field:#111A21; --accent:#5AA6E6; --send:#25B566; --send-ink:#06140B;
+    --field:#111A21; --accent:#5AA6E6; --accent-ink:#06121C; --send:#25B566; --send-ink:#06140B;
     --bubble:#005C4B; --bubble-ink:#E9EDEF; --chat:#0B141A; --danger:#F2867E;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0F161C; --surface:#18222B; --ink:#E6ECF0; --muted:#97A5B1; --line:#2C3A45;
-  --field:#111A21; --accent:#5AA6E6; --send:#25B566; --send-ink:#06140B;
+  --field:#111A21; --accent:#5AA6E6; --accent-ink:#06121C; --send:#25B566; --send-ink:#06140B;
   --bubble:#005C4B; --bubble-ink:#E9EDEF; --chat:#0B141A; --danger:#F2867E;
   color-scheme: dark;
 }
@@ -64,23 +64,19 @@ input:focus,textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px colo
 .letras{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
 .letras button{padding:10px 0; font-weight:600}
 .letras button[aria-pressed="true"]{border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,var(--surface)); color:var(--accent)}
-textarea.sap{min-height:440px}
-textarea.sap[readonly]{color:var(--muted); background:var(--surface); border-style:dashed; resize:none}
-textarea.sap[readonly]:focus{border-color:var(--line); box-shadow:none}
+textarea.sap{min-height:440px; margin-top:12px}
+textarea.sap[readonly]{resize:none}
+.sap-acoes{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.sap-acoes button{padding:11px 6px; font-size:.86rem}
+#sap-area[hidden]{display:none}
 .sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 12px}
 .sec-head h2{margin:0; white-space:nowrap}
 .head-btns{display:flex; gap:6px; flex:none}
 .head-btns button{padding:7px 10px; font-size:.84rem; white-space:nowrap}
-button.primary{background:var(--accent); color:#fff; border-color:transparent}
+button.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600}
 button.danger{color:var(--danger); border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
 button.danger.confirm{background:var(--danger); color:#fff; border-color:transparent}
 button:disabled{opacity:.45; cursor:default}
-.switch{gap:10px; padding:6px 8px 6px 12px; font-size:.88rem}
-.switch .track{width:38px; height:22px; border-radius:11px; background:var(--line); position:relative; transition:background .15s; flex:none}
-.switch .knob{position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .15s}
-.switch[aria-checked="true"] .track{background:var(--send)}
-.switch[aria-checked="true"] .knob{left:19px}
-@media (prefers-reduced-motion: reduce){.switch .track,.switch .knob{transition:none}}
 .sel-bar{display:flex; gap:8px; justify-content:space-between; padding:8px 10px; margin:0 0 6px; background:var(--field); border-radius:10px}
 .sel-bar[hidden]{display:none}
 .hist-item.sel-mode{cursor:pointer; justify-content:flex-start}
@@ -149,16 +145,17 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   <p class="sub">Preencha, confira a prévia e envie no grupo.</p>
 
   <section aria-labelledby="h-sap">
-    <div class="sec-head">
-      <h2 id="h-sap">Modelo para o SAP</h2>
-      <button type="button" class="switch" id="btn-editar-sap" role="switch" aria-checked="false">
-        <span>Habilitar edição</span><span class="track" aria-hidden="true"><span class="knob"></span></span>
-      </button>
+    <h2 id="h-sap">Modelo para o SAP</h2>
+    <div class="sap-acoes">
+      <button type="button" id="btn-copiar-sap" class="primary">Copiar modelo</button>
+      <button type="button" id="btn-exibir-sap" aria-controls="sap-area" aria-expanded="false">Exibir modelo</button>
+      <button type="button" id="btn-ocultar-sap" aria-controls="sap-area" disabled>Ocultar modelo</button>
     </div>
-    <textarea id="sap" class="sap" spellcheck="false" aria-labelledby="h-sap" readonly></textarea>
-    <div class="tools">
-      <button type="button" id="btn-copiar-sap">Copiar modelo</button>
-      <button type="button" id="btn-restaurar-sap" disabled>Restaurar modelo</button>
+    <div id="sap-area" hidden>
+      <textarea id="sap" class="sap" spellcheck="false" aria-labelledby="h-sap" readonly></textarea>
+      <div class="tools">
+        <button type="button" id="btn-restaurar-sap">Restaurar modelo</button>
+      </div>
     </div>
   </section>
 
@@ -550,14 +547,19 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   var sap = document.getElementById("sap");
   sap.value = (typeof store.sap === "string" && store.sap) ? store.sap : MODELO_SAP;
   sap.addEventListener("input", function(){ store.sap = sap.value; save(store); });
-  var btnEditarSap = document.getElementById("btn-editar-sap");
-  var btnRestaurarSap = document.getElementById("btn-restaurar-sap");
-  btnEditarSap.addEventListener("click", function(){
-    var on = btnEditarSap.getAttribute("aria-checked") !== "true";
-    btnEditarSap.setAttribute("aria-checked", on ? "true" : "false");
-    sap.readOnly = !on; btnRestaurarSap.disabled = !on;
-    if (on) sap.focus();
-  });
+  var sapArea = document.getElementById("sap-area");
+  var btnExibirSap = document.getElementById("btn-exibir-sap");
+  var btnOcultarSap = document.getElementById("btn-ocultar-sap");
+  function mostrarModelo(on){
+    sapArea.hidden = !on;
+    sap.readOnly = !on;
+    btnExibirSap.disabled = on;
+    btnOcultarSap.disabled = !on;
+    btnExibirSap.setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) sap.focus({preventScroll:true}); else btnExibirSap.focus();
+  }
+  btnExibirSap.addEventListener("click", function(){ mostrarModelo(true); });
+  btnOcultarSap.addEventListener("click", function(){ mostrarModelo(false); });
   document.getElementById("btn-copiar-sap").addEventListener("click", function(){
     copiar(sap.value).then(function(){ toast("Modelo copiado"); }).catch(function(){ toast("Não foi possível copiar"); });
   });

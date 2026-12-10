@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="WhatsSAP">
 <meta name="theme-color" content="#1E9E57">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-kDzj/mo4hUELvZAcO04WAuz/CKqYhz2/9d193gTRi+s='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-NQK0ao5Zk28vfds/j0/2W//dzM3+iqoXEIaCSyTgdbI='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-jt2c8wBkdFB7erYo7kwFTpFD1SYQjrQ6VfS5RhU+I34='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-rmZHzQqae+pJQiv6vxaIgZPv8sDJgIHpw2OL00g8aSs='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- Fonte IBM Plex Sans (SIL Open Font License 1.1), embutida para não depender do Google Fonts -->
 <style>
@@ -2375,7 +2375,6 @@ textarea.sap[readonly]{resize:none}
 .sap-acoes{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
 .sap-acoes button{padding:11px 6px; font-size:.86rem}
 .nota-priv{color:var(--muted); font-size:.88rem; margin:0 0 12px}
-#btn-apagar-tudo{width:100%; padding:11px}
 .tools.tools-acoes{display:grid; grid-template-columns:.7fr 1fr 1.3fr}
 .tools-acoes button{padding:9px 6px; font-size:.86rem; line-height:1.2}
 #sap-area[hidden]{display:none}
@@ -2447,11 +2446,22 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
 #qr-box{background:#fff; color:#000; border-radius:10px; padding:8px; margin:0 auto 14px; max-width:340px}
 #qr-box svg{display:block; width:100%; height:auto}
 .sheet button{width:100%; padding:12px}
+.topo{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.icon-btn{width:44px; height:44px; padding:0; border-radius:12px; color:var(--muted); flex:none}
+.icon-btn:hover{color:var(--ink)}
+.sheet-priv{text-align:left}
+.sheet-priv h2{margin:0 0 6px}
+.sheet-priv .fechar-priv{margin-top:8px}
 </style>
 </head>
 <body>
 <main>
-  <h1>WhatsSAP</h1>
+  <div class="topo">
+    <h1>WhatsSAP</h1>
+    <button type="button" class="icon-btn" id="btn-priv" aria-label="Privacidade" title="Privacidade" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg>
+    </button>
+  </div>
   <p class="sub">Preencha, confira a prévia e envie no grupo.</p>
 
   <section aria-labelledby="h-sap">
@@ -2547,7 +2557,18 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     <div id="hist"></div>
   </section>
 
-  <section aria-labelledby="h-priv">
+</main>
+
+<div class="bar">
+  <div class="bar-in">
+    <button type="button" class="copy" id="btn-copiar">Copiar</button>
+    <button type="button" class="copy" id="btn-qr">QR Code</button>
+    <a class="btn send" id="btn-enviar" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="priv-modal" hidden>
+  <div class="sheet sheet-priv" role="dialog" aria-modal="true" aria-labelledby="h-priv">
     <h2 id="h-priv">Privacidade</h2>
     <p class="nota-priv">Os retornos ficam salvos só neste navegador. Nada é enviado para servidor.</p>
     <div class="field">
@@ -2560,17 +2581,9 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
       </select>
     </div>
     <button type="button" id="btn-apagar-tudo" class="danger">Apagar todos os dados</button>
-  </section>
-</main>
-
-<div class="bar">
-  <div class="bar-in">
-    <button type="button" class="copy" id="btn-copiar">Copiar</button>
-    <button type="button" class="copy" id="btn-qr">QR Code</button>
-    <a class="btn send" id="btn-enviar" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+    <button type="button" id="btn-fechar-priv" class="fechar-priv">Fechar</button>
   </div>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="qr-modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qr-title">
     <h2 id="qr-title">Escaneie com o iPhone</h2>
@@ -2919,6 +2932,14 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     delete store.sap; sap.value = modeloPadrao(); save(store); toast("Modelo restaurado");
   });
 
+  var privModal = document.getElementById("priv-modal");
+  var btnPriv = document.getElementById("btn-priv");
+  function abrirPriv(){ privModal.hidden = false; document.getElementById("btn-fechar-priv").focus(); }
+  function fecharPriv(){ privModal.hidden = true; btnPriv.focus(); }
+  btnPriv.addEventListener("click", abrirPriv);
+  document.getElementById("btn-fechar-priv").addEventListener("click", fecharPriv);
+  privModal.addEventListener("click", function(e){ if (e.target === privModal) fecharPriv(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !privModal.hidden) fecharPriv(); });
   var selDias = document.getElementById("dias-hist");
   selDias.value = String(store.diasHistorico);
   selDias.addEventListener("change", function(){

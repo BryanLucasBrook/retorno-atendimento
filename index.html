@@ -68,6 +68,8 @@ textarea.sap{min-height:440px; margin-top:12px}
 textarea.sap[readonly]{resize:none}
 .sap-acoes{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
 .sap-acoes button{padding:11px 6px; font-size:.86rem}
+.tools.tools-acoes{display:grid; grid-template-columns:.7fr 1fr 1.3fr}
+.tools-acoes button{padding:9px 6px; font-size:.86rem; line-height:1.2}
 #sap-area[hidden]{display:none}
 .sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 12px}
 .sec-head h2{margin:0; white-space:nowrap}
@@ -199,8 +201,10 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     <div class="field">
       <label for="acoes">Ações</label>
       <textarea id="acoes" placeholder="Cole aqui o texto das ações do SAP"></textarea>
-      <div class="tools">
-        <button type="button" id="btn-limpar-acoes">Limpar ações</button>
+      <div class="tools tools-acoes">
+        <button type="button" id="btn-limpar-acoes">Limpar</button>
+        <button type="button" id="btn-maiusc-acoes">Tudo maiúsculo</button>
+        <button type="button" id="btn-frase-acoes">Primeira letra maiúscula</button>
       </div>
     </div>
     <div class="field">
@@ -354,6 +358,21 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   }
 
   document.getElementById("btn-limpar-acoes").addEventListener("click", function(){ el.acoes.value = ""; atualizar(); el.acoes.focus(); });
+  function formatarAcoes(fn, msg){
+    if (!el.acoes.value.trim()){ toast("Ações está vazio"); return; }
+    el.acoes.value = fn(el.acoes.value); atualizar(); toast(msg);
+  }
+  document.getElementById("btn-maiusc-acoes").addEventListener("click", function(){
+    formatarAcoes(function(t){ return t.toLocaleUpperCase("pt-BR"); }, "Texto em maiúsculas");
+  });
+  // Primeira letra de cada frase maiúscula, o resto minúsculo
+  document.getElementById("btn-frase-acoes").addEventListener("click", function(){
+    formatarAcoes(function(t){
+      return t.toLocaleLowerCase("pt-BR").replace(/(^\s*|[.!?]\s+|\n\s*)(\p{L})/gu, function(m, antes, letra){
+        return antes + letra.toLocaleUpperCase("pt-BR");
+      });
+    }, "Primeira letra maiúscula");
+  });
 
   function copiar(texto){
     if (navigator.clipboard && navigator.clipboard.writeText){

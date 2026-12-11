@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="WhatsSAP">
 <meta name="theme-color" content="#1E9E57">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-jt2c8wBkdFB7erYo7kwFTpFD1SYQjrQ6VfS5RhU+I34='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-rmZHzQqae+pJQiv6vxaIgZPv8sDJgIHpw2OL00g8aSs='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-8/NAz6cAA/v0ZwHD72O/fibkR5sN+MT0EOdE/tMIiAE='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-Zh1rcsK4lmPN394qoz59V95PLwvStM/S6p6WbZlxToc='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- Fonte IBM Plex Sans (SIL Open Font License 1.1), embutida para não depender do Google Fonts -->
 <style>
@@ -2443,7 +2443,14 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
 .sheet{background:var(--surface); color:var(--ink); border-radius:16px; padding:20px; width:100%; max-width:420px; text-align:center}
 .sheet h2{margin:0 0 4px; font-size:1.15rem}
 .sheet .sub{margin:0 0 14px}
-#qr-box{background:#fff; color:#000; border-radius:10px; padding:8px; margin:0 auto 14px; max-width:340px}
+#qr-box{background:#fff; color:#000; border-radius:10px; padding:8px; margin:0 auto 14px; max-width:min(100%, 60vh, 520px)}
+#qr-box p{margin:8px}
+#qr-modal .sheet{max-width:min(560px, 100%)}
+.sheet-rec{text-align:left; max-height:92vh; display:flex; flex-direction:column}
+.rec-chat{overflow-y:auto; margin:0 0 12px; flex:1 1 auto; min-height:0}
+.rec-chat .bubble{max-width:100%}
+.sheet-rec .send{width:100%; padding:13px}
+.rec-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
 #qr-box svg{display:block; width:100%; height:auto}
 .sheet button{width:100%; padding:12px}
 .topo{display:flex; align-items:center; justify-content:space-between; gap:12px}
@@ -2587,9 +2594,21 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
 <div class="modal" id="qr-modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qr-title">
     <h2 id="qr-title">Escaneie com o iPhone</h2>
-    <p class="sub">Abra a câmera, aponte para o código e toque no aviso do WhatsApp.</p>
+    <p class="sub" id="qr-sub">Abra a câmera, aponte para o código e toque no aviso do WhatsApp.</p>
     <div id="qr-box"></div>
     <button type="button" id="btn-fechar-qr">Fechar</button>
+  </div>
+</div>
+<div class="modal" id="rec-modal" hidden>
+  <div class="sheet sheet-rec" role="dialog" aria-modal="true" aria-labelledby="rec-title">
+    <h2 id="rec-title">Retorno recebido</h2>
+    <p class="sub">Confira e envie no grupo.</p>
+    <div class="chat rec-chat"><div class="bubble" id="rec-texto"></div></div>
+    <a class="btn send" id="rec-enviar" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+    <div class="rec-btns">
+      <button type="button" id="rec-copiar">Copiar</button>
+      <button type="button" id="rec-fechar">Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -2759,28 +2778,98 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     registrar();
   });
 
+  // ---- QR Code ----
+  // Texto curto: o QR abre o WhatsApp direto.
+  // Texto longo: o QR leva a mensagem compactada para o WhatsSAP no iPhone (depois do #,
+  // que o navegador não envia ao GitHub) e de lá vai para o WhatsApp com um toque.
+  var SITE = "https://bryanlucasbrook.github.io/retorno-atendimento/";
+  var LIMITE_DIRETO = 1200;
+  function paraB64url(bytes){
+    var s = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function deB64url(t){
+    t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "=";
+    var s = atob(t), a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  function comprimir(texto){
+    var bytes = new TextEncoder().encode(texto);
+    if (!window.CompressionStream) return Promise.resolve("m0=" + paraB64url(bytes));
+    var fluxo = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return new Response(fluxo).arrayBuffer().then(function(b){ return "m1=" + paraB64url(new Uint8Array(b)); });
+  }
+  function descomprimir(frag){
+    var m = /^#?m([01])=([A-Za-z0-9_-]+)$/.exec(frag);
+    if (!m) return Promise.reject(new Error("formato"));
+    var bytes = deB64url(m[2]);
+    if (m[1] === "0") return Promise.resolve(new TextDecoder().decode(bytes));
+    var fluxo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Response(fluxo).text();
+  }
+  function desenharQR(box, conteudo){
+    var qr = qrcode(0, "L"); qr.addData(conteudo, "Byte"); qr.make();
+    box.innerHTML = qr.createSvgTag({cellSize:4, margin:4, scalable:true});
+  }
+
   var modal = document.getElementById("qr-modal");
+  var qrSub = document.getElementById("qr-sub");
   function fecharQR(){ modal.hidden = true; document.getElementById("btn-qr").focus(); }
   document.getElementById("btn-qr").addEventListener("click", function(){
     if (faltando.length){ toast("Preencha os campos que faltam"); return; }
     var box = document.getElementById("qr-box"); box.innerHTML = "";
-    var url = "https://wa.me/?text=" + encodeURIComponent(montar());
-    if (typeof qrcode !== "function"){
-      box.textContent = "Não foi possível carregar o gerador de QR Code. Verifique a internet e recarregue a página.";
-    } else {
-      try {
-        var qr = qrcode(0, "L"); qr.addData(url, "Byte"); qr.make();
-        box.innerHTML = qr.createSvgTag({cellSize:4, margin:4, scalable:true});
-        registrar();
-      } catch(e){
-        box.textContent = "O texto ficou longo demais para um QR Code. Encurte as ações ou use o botão Copiar.";
-      }
+    var msg = montar();
+    var direto = "https://wa.me/?text=" + encodeURIComponent(msg);
+    function erro(){
+      box.textContent = "";
+      var p = document.createElement("p");
+      p.textContent = "O texto ficou longo demais até para o QR Code compactado. Encurte as ações ou use o botão Copiar.";
+      box.appendChild(p);
     }
     modal.hidden = false; document.getElementById("btn-fechar-qr").focus();
+    if (direto.length <= LIMITE_DIRETO){
+      qrSub.textContent = "Abra a câmera, aponte para o código e toque no aviso do WhatsApp.";
+      try { desenharQR(box, direto); registrar(); } catch(e){ erro(); }
+      return;
+    }
+    qrSub.textContent = "Abra a câmera, aponte para o código e toque no aviso. O WhatsSAP abre no iPhone com a mensagem: toque em Enviar no WhatsApp.";
+    var base = location.protocol === "https:" ? location.origin + location.pathname : SITE;
+    comprimir(msg).then(function(frag){
+      desenharQR(box, base + "#" + frag); registrar();
+    }).catch(erro);
   });
+
+  // Recebe a mensagem vinda do QR Code (no iPhone)
+  var recModal = document.getElementById("rec-modal");
+  var recTexto = "";
+  function fecharRec(){ recModal.hidden = true; }
+  function receber(){
+    if (!/^#m[01]=/.test(location.hash)) return;
+    var frag = location.hash;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+    descomprimir(frag).then(function(t){
+      recTexto = t;
+      document.getElementById("rec-texto").textContent = t;
+      document.getElementById("rec-enviar").href = "https://wa.me/?text=" + encodeURIComponent(t);
+      recModal.hidden = false;
+    }).catch(function(){ toast("Não foi possível ler o QR Code. Gere de novo."); });
+  }
+  document.getElementById("rec-copiar").addEventListener("click", function(){
+    copiar(recTexto).then(function(){ toast("Mensagem copiada"); }).catch(function(){ toast("Não foi possível copiar"); });
+  });
+  document.getElementById("rec-fechar").addEventListener("click", fecharRec);
+  document.getElementById("rec-enviar").addEventListener("click", function(){ setTimeout(fecharRec, 300); });
+  window.addEventListener("hashchange", receber);
+  receber();
   document.getElementById("btn-fechar-qr").addEventListener("click", fecharQR);
   modal.addEventListener("click", function(e){ if (e.target === modal) fecharQR(); });
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !modal.hidden) fecharQR(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    if (!modal.hidden) fecharQR();
+    if (!recModal.hidden) fecharRec();
+  });
 
   function novo(){
     ["nota","ocorrencia","acoes"].forEach(function(i){ el[i].value = ""; });

@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="WhatsSAP">
 <meta name="theme-color" content="#1E9E57">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-UpkJdANuoH0O0xcgH5cB47w1S21fFdmuWnPwJmmxlZ8='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-FsFB5U311Q2n/MnvHOeo7hpCuqXc4S/7zZHO5p7hCz8='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-aYj1Y4r60oeCJxL1dpx84I27XQQSedW45fMgl7DJmIs='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-FsFB5U311Q2n/MnvHOeo7hpCuqXc4S/7zZHO5p7hCz8='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- Fonte IBM Plex Sans (SIL Open Font License 1.1), embutida para não depender do Google Fonts -->
 <style>
@@ -2715,7 +2715,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     cont.classList.toggle("alerta", sobra >= 0 && sobra < LIMITE_QR * 0.1);
     document.getElementById("contador-txt").textContent = sobra < 0
       ? "Passou cerca de " + fmt(Math.max(1, chars)) + " caracteres do limite do QR Code. Encurte as ações ou use Copiar."
-      : "Restam cerca de " + fmt(chars) + " caracteres para o QR Code.";
+      : "Restam cerca de " + fmt(chars) + " caracteres.";
   }
 
   function marcarStatus(){

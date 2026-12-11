@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="WhatsSAP">
 <meta name="theme-color" content="#1E9E57">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-jt2c8wBkdFB7erYo7kwFTpFD1SYQjrQ6VfS5RhU+I34='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-rmZHzQqae+pJQiv6vxaIgZPv8sDJgIHpw2OL00g8aSs='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-UpkJdANuoH0O0xcgH5cB47w1S21fFdmuWnPwJmmxlZ8='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-FsFB5U311Q2n/MnvHOeo7hpCuqXc4S/7zZHO5p7hCz8='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- Fonte IBM Plex Sans (SIL Open Font License 1.1), embutida para não depender do Google Fonts -->
 <style>
@@ -2374,6 +2374,14 @@ textarea.sap{min-height:440px; margin-top:12px}
 textarea.sap[readonly]{resize:none}
 .sap-acoes{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
 .sap-acoes button{padding:11px 6px; font-size:.86rem}
+.contador{margin:6px 0 2px; font-size:.85rem; color:var(--muted)}
+.contador-barra{height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin:0 0 4px}
+.contador-barra span{display:block; height:100%; width:0; background:var(--send); transition:width .15s}
+.contador.alerta{color:#B26A00}
+.contador.alerta .contador-barra span{background:#E39B17}
+.contador.excedeu{color:var(--danger); font-weight:600}
+.contador.excedeu .contador-barra span{background:var(--danger)}
+@media (prefers-reduced-motion: reduce){.contador-barra span{transition:none}}
 .nota-priv{color:var(--muted); font-size:.88rem; margin:0 0 12px}
 .tools.tools-acoes{display:grid; grid-template-columns:.7fr 1fr 1.3fr}
 .tools-acoes button{padding:9px 6px; font-size:.86rem; line-height:1.2}
@@ -2518,7 +2526,11 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     </div>
     <div class="field">
       <label for="acoes">Ações</label>
-      <textarea id="acoes" placeholder="Cole aqui o texto das ações do SAP"></textarea>
+      <textarea id="acoes" placeholder="Cole aqui o texto das ações do SAP" aria-describedby="contador"></textarea>
+      <div class="contador" id="contador" aria-live="polite">
+        <div class="contador-barra" aria-hidden="true"><span id="contador-uso"></span></div>
+        <span id="contador-txt"></span>
+      </div>
       <div class="tools tools-acoes">
         <button type="button" id="btn-limpar-acoes">Limpar</button>
         <button type="button" id="btn-maiusc-acoes">Tudo maiúsculo</button>
@@ -2680,8 +2692,30 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     var a = document.getElementById("btn-enviar");
     a.href = "https://wa.me/?text=" + encodeURIComponent(msg);
     a.setAttribute("aria-disabled", faltando.length ? "true" : "false");
+    atualizarContador(a.href);
     var r = {}; ids.forEach(function(i){ r[i] = el[i].value; }); r.status = status; r.apoio = apoio;
     store.rascunho = r; save(store);
+  }
+
+  // Contador: quanto ainda cabe no QR Code.
+  // O QR comporta no máximo 2953 bytes, e o link do WhatsApp gasta mais de 1 byte em
+  // espaços (3), letras acentuadas (6) e emojis (12). A conta de caracteres usa o
+  // custo médio do texto das Ações, então é uma estimativa que se ajusta ao texto.
+  var LIMITE_QR = 2953;
+  var cont = document.getElementById("contador");
+  function fmt(n){ return n.toLocaleString("pt-BR"); }
+  function atualizarContador(link){
+    var usados = link.length;
+    var txt = el.acoes.value;
+    var custo = txt.length ? Math.max(1, encodeURIComponent(txt).length / txt.length) : 1.6;
+    var sobra = LIMITE_QR - usados;
+    var chars = Math.floor(Math.abs(sobra) / custo);
+    document.getElementById("contador-uso").style.width = Math.min(100, usados / LIMITE_QR * 100).toFixed(1) + "%";
+    cont.classList.toggle("excedeu", sobra < 0);
+    cont.classList.toggle("alerta", sobra >= 0 && sobra < LIMITE_QR * 0.1);
+    document.getElementById("contador-txt").textContent = sobra < 0
+      ? "Passou cerca de " + fmt(Math.max(1, chars)) + " caracteres do limite do QR Code. Encurte as ações ou use Copiar."
+      : "Restam cerca de " + fmt(chars) + " caracteres para o QR Code.";
   }
 
   function marcarStatus(){

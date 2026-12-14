@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="WhatsSAP">
 <meta name="theme-color" content="#1E9E57">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-aYj1Y4r60oeCJxL1dpx84I27XQQSedW45fMgl7DJmIs='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-FsFB5U311Q2n/MnvHOeo7hpCuqXc4S/7zZHO5p7hCz8='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-pgo5/iB87ZO4JaNsJ+D3+U0J3vo9zpHJRVdKNEyxYTg='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-FsFB5U311Q2n/MnvHOeo7hpCuqXc4S/7zZHO5p7hCz8='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- Fonte IBM Plex Sans (SIL Open Font License 1.1), embutida para não depender do Google Fonts -->
 <style>
@@ -2690,9 +2690,10 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     if (!exec.value.trim()) faltando.unshift("Executante");
     document.getElementById("warn").textContent = faltando.length ? "Falta preencher: " + faltando.join(", ") + "." : "";
     var a = document.getElementById("btn-enviar");
-    a.href = "https://wa.me/?text=" + encodeURIComponent(msg);
+    // api.whatsapp.com mantém os emojis no WhatsApp do computador (o wa.me troca por "?")
+    a.href = "https://api.whatsapp.com/send?text=" + encodeURIComponent(msg);
     a.setAttribute("aria-disabled", faltando.length ? "true" : "false");
-    atualizarContador(a.href);
+    atualizarContador("https://wa.me/?text=" + encodeURIComponent(msg));
     var r = {}; ids.forEach(function(i){ r[i] = el[i].value; }); r.status = status; r.apoio = apoio;
     store.rascunho = r; save(store);
   }

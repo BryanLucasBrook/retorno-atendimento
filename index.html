@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="WhatsSAP">
 <meta name="theme-color" content="#1E9E57">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-pgo5/iB87ZO4JaNsJ+D3+U0J3vo9zpHJRVdKNEyxYTg='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-FsFB5U311Q2n/MnvHOeo7hpCuqXc4S/7zZHO5p7hCz8='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wsya+3tgKYamL3nkaVbN5xcW0BmBb0S3s/kwOci2s0U=' 'sha256-uLQZfm9PHxzBV+x919F/+6CX8zNqgIbx68kZJ3ZMRLk='; style-src 'sha256-XFj9f5cRILd80hOS643fDe+Vr3x3eEza8NNio4NXKHc=' 'sha256-auRElhoJjs34sj6/GWDTHKsHUTuyDuuzxnag8Tofldk='; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- Fonte IBM Plex Sans (SIL Open Font License 1.1), embutida para não depender do Google Fonts -->
 <style>
@@ -2366,7 +2366,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent); box-shadow:0
 .fixos{margin:0 0 14px; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:.93rem}
 .fixos dt{color:var(--muted)}
 .fixos dd{margin:0; font-weight:500}
-.interv{font-weight:500; margin-bottom:8px}
 .letras{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
 .letras button{padding:10px 0; font-weight:600}
 .letras button[aria-pressed="true"]{border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,var(--surface)); color:var(--accent)}
@@ -2490,8 +2489,11 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   <section aria-labelledby="h-id">
     <h2 id="h-id">Identificação</h2>
     <div class="field">
-      <span class="lbl" id="lbl-turno">Intervenção</span>
-      <div class="interv">Atendimento emergencial turno letra <strong id="letra-txt">E</strong></div>
+      <label for="executante">Executante</label>
+      <input id="executante" autocomplete="name" placeholder="Seu nome">
+    </div>
+    <div class="field">
+      <span class="lbl" id="lbl-turno">Turno</span>
       <div class="letras" role="group" aria-labelledby="lbl-turno">
         <button type="button" data-letra="A">A</button>
         <button type="button" data-letra="B">B</button>
@@ -2503,23 +2505,19 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
     <dl class="fixos">
       <dt>Equipe</dt><dd id="fx-equipe"></dd>
     </dl>
+  </section>
+
+  <section aria-labelledby="h-oc">
+    <h2 id="h-oc">Ocorrência</h2>
     <div class="field">
-      <label for="executante">Executante</label>
-      <input id="executante" autocomplete="name" placeholder="Seu nome">
+      <label for="nota">Número da nota</label>
+      <input id="nota" inputmode="numeric" placeholder="Número da nota no SAP">
     </div>
     <div class="field">
       <label for="maquina">Máquina/Área</label>
       <input id="maquina" list="lista-maquina" placeholder="Área ou equipamento">
       <datalist id="lista-maquina"></datalist>
     </div>
-    <div class="field">
-      <label for="nota">Número da nota</label>
-      <input id="nota" inputmode="numeric" placeholder="Número da nota no SAP">
-    </div>
-  </section>
-
-  <section aria-labelledby="h-oc">
-    <h2 id="h-oc">Ocorrência</h2>
     <div class="field">
       <label for="ocorrencia">Ocorrência</label>
       <input id="ocorrencia" placeholder="Resumo da ocorrência">
@@ -2916,7 +2914,6 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--accent); outline
   }
 
   function marcarLetra(){
-    document.getElementById("letra-txt").textContent = letra;
     document.querySelectorAll("[data-letra]").forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-letra") === letra ? "true" : "false");
     });
